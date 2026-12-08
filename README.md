@@ -44,6 +44,7 @@ Paperboy only creates the broadcasts. It doesn't collect subscribers, so you'll 
 - **One post per check.** Each run creates a broadcast for the newest post only. If you publish two posts between checks, only the newer one gets a broadcast, and the older one is skipped. Checks run once an hour by default, set by `crons` in `wrangler.toml`. Leave at least that long between posts if you want an email for each.
 - **Backdated posts are skipped.** A post only counts as new if it has the newest date in the feed. If you publish a post with a date older than your latest post, it isn't emailed. Set the date to the day you publish it.
 - **One try per post.** A post is marked as done once Resend accepts the broadcast. If you cancel the scheduled broadcast in Resend, or it fails later, Paperboy won't try again. To send it anyway, create a broadcast for it in Resend yourself.
+- **Changing links sends the newest post again.** Paperboy remembers the last post by its link. If you move your site to a new domain or change your permalinks, the newest post's link changes, so Paperboy sees it as new and creates another broadcast. To avoid this, pause the schedule before the change by turning off the cron trigger under **Workers & Pages > paperboy > Settings**. Once the change is live, [update the remembered link](#check-on-it) to the post's new link, and turn the schedule back on.
 - **RSS 2.0 only.** Atom feeds aren't supported.
 
 ## Requirements
@@ -251,6 +252,14 @@ To see the last post Paperboy created a broadcast for:
 npx wrangler kv key get last-sent --binding SENT_POSTS --remote
 ```
 
+To change it, for example after moving your site to a new domain, put in the newest post's new link:
+
+```bash
+npx wrangler kv key put last-sent "https://example.com/posts/newest/" --binding SENT_POSTS --remote
+```
+
+You can also edit it in Cloudflare, under **Storage & Databases > KV > SENT_POSTS**.
+
 If a run fails, for example because Resend rejects the broadcast, the error shows up under **Workers & Pages > paperboy > Observability**.
 
 ## Troubleshooting
@@ -260,6 +269,8 @@ If a run fails, for example because Resend rejects the broadcast, the error show
 - The post has to be in your live RSS feed, with the newest date. Open `FEED_URL` in a browser and check its `<pubDate>`.
 - If you published two posts between checks, only the newer one gets a broadcast. See [Limitations](#limitations).
 - Check the broadcast in Resend under **Broadcasts**. It's scheduled to send after `SEND_DELAY_HOURS`, two hours by default.
+
+**An old post was emailed again.** This happens when the newest post's link changes, for example after moving to a new domain. If the broadcast is still scheduled, cancel it in Resend. See [Limitations](#limitations) for how to avoid it next time.
 
 **A run failed.** The error shows up under **Workers & Pages > paperboy > Observability**.
 - `Missing settings: ...` names the settings to add under **Settings > Variables and Secrets**.
